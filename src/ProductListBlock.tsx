@@ -1,4 +1,4 @@
-import { createReactBlockSpec, type ReactCustomBlockRenderProps } from "@blocknote/react";
+import { createReactBlockSpec } from "@blocknote/react";
 import { createContext, useContext } from "react";
 
 export type Product = {
@@ -138,17 +138,9 @@ function ProductTable({ products, padding }: { products: Product[]; padding: num
   );
 }
 
-const blockConfig = {
-  type: "productList" as const,
-  propSchema: {
-    padding: { default: 12 as number },
-  },
-  content: "none" as const,
-};
+type BlockProps = { block: { props: { padding: number } }; editor: { updateBlock: (b: unknown, u: unknown) => void } };
 
-type RenderProps = ReactCustomBlockRenderProps<typeof blockConfig>;
-
-function ProductListRender({ block, editor }: RenderProps) {
+function ProductListRender({ block, editor }: BlockProps) {
   const products = useContext(ProductsContext);
   return (
     <EditorPlaceholder
@@ -161,11 +153,21 @@ function ProductListRender({ block, editor }: RenderProps) {
   );
 }
 
-function ProductListExternalHTML({ block }: RenderProps) {
+function ProductListExternalHTML({ block }: Pick<BlockProps, "block">) {
   return <ProductTable products={productsStore.products} padding={block.props.padding} />;
 }
 
-export const productListBlockSpec = createReactBlockSpec(blockConfig, {
-  render: ProductListRender,
-  toExternalHTML: ProductListExternalHTML,
-});
+export const productListBlockSpec = createReactBlockSpec(
+  {
+    type: "productList" as const,
+    propSchema: { padding: { default: 12 as number } },
+    content: "none" as const,
+  },
+  {
+    // Arrow functions here don't use hooks — hooks live in the named components above
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    render: (props: any) => <ProductListRender block={props.block} editor={props.editor} />,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    toExternalHTML: (props: any) => <ProductListExternalHTML block={props.block} />,
+  }
+);

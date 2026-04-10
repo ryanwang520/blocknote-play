@@ -79,10 +79,7 @@ export default function App() {
     schema,
     initialContent: [
       { type: "paragraph", content: "Welcome to this demo!" },
-      {
-        type: "paragraph",
-        content: 'Click "+ Insert Product List" to add a product table block.',
-      },
+      { type: "productList", props: { padding: 12 } },
       { type: "paragraph" },
     ],
   });
