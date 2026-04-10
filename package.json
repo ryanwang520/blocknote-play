@@ -10,14 +10,16 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@blocknote/core": "^0.47.3",
-    "@blocknote/mantine": "^0.47.3",
-    "@blocknote/react": "^0.47.3",
-    "@mantine/core": "^9.0.0",
-    "@mantine/hooks": "^9.0.0",
+    "@blocknote/ariakit": "latest",
+    "@blocknote/core": "latest",
+    "@blocknote/mantine": "latest",
+    "@blocknote/react": "latest",
+    "@blocknote/shadcn": "latest",
+    "@mantine/core": "^8.3.11",
+    "@mantine/hooks": "^8.3.11",
     "@mantine/utils": "^6.0.22",
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
