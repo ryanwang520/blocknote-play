@@ -91,7 +91,6 @@ export default function App() {
   const [dialog, setDialog]       = useState<DialogType>(null);
   const dialogRef                 = useRef<HTMLDialogElement>(null);
 
-  // Keep module-level store in sync so toExternalHTML can read it
   const updateContent = () => {
     setHtml(editor.blocksToHTMLLossy(editor.document));
     setDoc(editor.document);
@@ -100,20 +99,19 @@ export default function App() {
   const loadProducts = async () => {
     setLoading(true);
     const data = await fetchProducts();
+    // Sync module store BEFORE updating HTML, so toExternalHTML reads fresh data
+    productsStore.products = data;
     setProducts(data);
-    productsStore.products = data;   // sync module store for toExternalHTML
     setLoading(false);
+    // Directly update HTML here instead of relying on useEffect([products])
+    // to avoid React batching uncertainty between store sync and effect execution
+    setHtml(editor.blocksToHTMLLossy(editor.document));
+    setDoc(editor.document);
   };
 
-  // Initial fetch
   useEffect(() => {
     loadProducts();
   }, []);
-
-  // Re-render HTML preview whenever products or document change
-  useEffect(() => {
-    updateContent();
-  }, [products]);
 
   useEffect(() => {
     if (dialog) dialogRef.current?.showModal();
