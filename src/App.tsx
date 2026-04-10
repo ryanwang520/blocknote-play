@@ -1,4 +1,5 @@
 
+import { BlockNoteSchema, defaultBlockSpecs } from "@blocknote/core";
 import "@blocknote/core/fonts/inter.css";
 import {
   BlockNoteView,
@@ -8,6 +9,7 @@ import {
 import "@blocknote/mantine/style.css";
 import { useCreateBlockNote } from "@blocknote/react";
 import { useEffect, useRef, useState } from "react";
+import { productListBlockSpec } from "./ProductListBlock";
 
 const lightRedTheme = {
   colors: {
@@ -44,10 +46,18 @@ const lightRedTheme = {
   fontFamily: "Helvetica Neue, sans-serif",
 } satisfies Theme;
 
+const schema = BlockNoteSchema.create({
+  blockSpecs: {
+    ...defaultBlockSpecs,
+    productList: productListBlockSpec(),
+  },
+});
+
 type DialogType = "html" | "json" | null;
 
 export default function App() {
   const editor = useCreateBlockNote({
+    schema,
     initialContent: [
       {
         type: "paragraph",
@@ -55,12 +65,7 @@ export default function App() {
       },
       {
         type: "paragraph",
-        content: "Open up a menu or toolbar to see more of the red theme",
-      },
-      {
-        type: "paragraph",
-        content:
-          "Toggle light/dark mode in the page footer and see the theme change too",
+        content: 'Click "Insert Product List" below to add a product table block.',
       },
       {
         type: "paragraph",
@@ -90,7 +95,16 @@ export default function App() {
     }
   }, [dialog]);
 
-  const btnStyle = (color: string) => ({
+  const insertProductList = () => {
+    const currentBlock = editor.getTextCursorPosition().block;
+    editor.insertBlocks(
+      [{ type: "productList", props: { padding: 12 } }],
+      currentBlock,
+      "after"
+    );
+  };
+
+  const btnStyle = (color: string): React.CSSProperties => ({
     padding: "6px 14px",
     background: color,
     color: "#fff",
@@ -104,7 +118,19 @@ export default function App() {
     <div style={{ display: "flex", height: "100vh" }}>
       {/* Left: editor */}
       <div style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column" }}>
-        <div style={{ padding: "8px 16px", borderBottom: "1px solid #ddd", background: "#fff", display: "flex", gap: 8 }}>
+        <div
+          style={{
+            padding: "8px 16px",
+            borderBottom: "1px solid #ddd",
+            background: "#fff",
+            display: "flex",
+            gap: 8,
+            flexWrap: "wrap",
+          }}
+        >
+          <button onClick={insertProductList} style={btnStyle("#2a7a2a")}>
+            + Insert Product List
+          </button>
           <button onClick={() => setDialog("html")} style={btnStyle("#9b0000")}>
             View HTML Source
           </button>
