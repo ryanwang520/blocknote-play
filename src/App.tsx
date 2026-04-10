@@ -2,15 +2,13 @@
 import "@blocknote/core/fonts/inter.css";
 import {
   BlockNoteView,
-  darkDefaultTheme,
   lightDefaultTheme,
   type Theme,
 } from "@blocknote/mantine";
 import "@blocknote/mantine/style.css";
 import { useCreateBlockNote } from "@blocknote/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-// Base theme
 const lightRedTheme = {
   colors: {
     editor: {
@@ -46,28 +44,7 @@ const lightRedTheme = {
   fontFamily: "Helvetica Neue, sans-serif",
 } satisfies Theme;
 
-// The theme for dark mode,
-// users the light theme defined above with a few changes
-const darkRedTheme = {
-  ...lightRedTheme,
-  colors: {
-    ...lightRedTheme.colors,
-    editor: {
-      text: "#ffffff",
-      background: "#9b0000",
-    },
-    sideMenu: "#ffffff",
-    highlights: darkDefaultTheme.colors!.highlights,
-  },
-} satisfies Theme;
-
-// The combined "red theme",
-// we pass this to BlockNoteView and then the editor will automatically
-// switch between lightRedTheme / darkRedTheme based on the system theme
-const redTheme = {
-  light: lightRedTheme,
-  dark: darkRedTheme,
-};
+type DialogType = "html" | "json" | null;
 
 export default function App() {
   const editor = useCreateBlockNote({
@@ -91,31 +68,144 @@ export default function App() {
     ],
   });
 
+  const [html, setHtml] = useState("");
   const [doc, setDoc] = useState(() => editor.document);
+  const [dialog, setDialog] = useState<DialogType>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  const updateContent = () => {
+    setHtml(editor.blocksToHTMLLossy(editor.document));
+    setDoc(editor.document);
+  };
+
+  useEffect(() => {
+    updateContent();
+  }, []);
+
+  useEffect(() => {
+    if (dialog) {
+      dialogRef.current?.showModal();
+    } else {
+      dialogRef.current?.close();
+    }
+  }, [dialog]);
+
+  const btnStyle = (color: string) => ({
+    padding: "6px 14px",
+    background: color,
+    color: "#fff",
+    border: "none",
+    borderRadius: 4,
+    cursor: "pointer",
+    fontSize: 13,
+  });
 
   return (
     <div style={{ display: "flex", height: "100vh" }}>
-      <div style={{ flex: 1, overflow: "auto" }}>
-        <BlockNoteView
-          editor={editor}
-          theme={lightRedTheme}
-          onChange={() => setDoc(editor.document)}
-        />
+      {/* Left: editor */}
+      <div style={{ flex: 1, overflow: "auto", display: "flex", flexDirection: "column" }}>
+        <div style={{ padding: "8px 16px", borderBottom: "1px solid #ddd", background: "#fff", display: "flex", gap: 8 }}>
+          <button onClick={() => setDialog("html")} style={btnStyle("#9b0000")}>
+            View HTML Source
+          </button>
+          <button onClick={() => setDialog("json")} style={btnStyle("#1a5276")}>
+            View JSON Document
+          </button>
+        </div>
+        <div style={{ flex: 1, overflow: "auto" }}>
+          <BlockNoteView
+            editor={editor}
+            theme={lightRedTheme}
+            onChange={updateContent}
+          />
+        </div>
       </div>
+
+      {/* Right: HTML preview */}
       <div
         style={{
           width: "40%",
-          overflow: "auto",
-          background: "#1e1e1e",
-          color: "#d4d4d4",
-          fontFamily: "monospace",
-          fontSize: 12,
-          padding: "16px",
-          borderLeft: "1px solid #333",
+          display: "flex",
+          flexDirection: "column",
+          borderLeft: "1px solid #ddd",
         }}
       >
-        <pre>{JSON.stringify(doc, null, 2)}</pre>
+        <div
+          style={{
+            padding: "8px 16px",
+            borderBottom: "1px solid #ddd",
+            background: "#f5f5f5",
+            fontSize: 13,
+            fontWeight: 600,
+            color: "#555",
+          }}
+        >
+          HTML Preview
+        </div>
+        <iframe
+          srcDoc={html}
+          style={{ flex: 1, border: "none", width: "100%" }}
+          title="HTML Preview"
+        />
       </div>
+
+      {/* Dialog */}
+      <dialog
+        ref={dialogRef}
+        onClose={() => setDialog(null)}
+        style={{
+          width: "70vw",
+          maxHeight: "80vh",
+          border: "1px solid #ccc",
+          borderRadius: 8,
+          padding: 0,
+          boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "12px 16px",
+            borderBottom: "1px solid #eee",
+            background: "#f5f5f5",
+          }}
+        >
+          <span style={{ fontWeight: 600, fontSize: 14 }}>
+            {dialog === "html" ? "HTML Source" : "JSON Document"}
+          </span>
+          <button
+            onClick={() => setDialog(null)}
+            style={{
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              fontSize: 18,
+              color: "#666",
+              lineHeight: 1,
+            }}
+          >
+            ✕
+          </button>
+        </div>
+        <pre
+          style={{
+            margin: 0,
+            padding: "16px",
+            overflow: "auto",
+            maxHeight: "calc(80vh - 50px)",
+            fontSize: 12,
+            fontFamily: "monospace",
+            background: "#1e1e1e",
+            color: "#d4d4d4",
+            whiteSpace: "pre-wrap",
+            wordBreak: "break-all",
+          }}
+        >
+          {dialog === "html" ? html : JSON.stringify(doc, null, 2)}
+        </pre>
+      </dialog>
     </div>
   );
 }
